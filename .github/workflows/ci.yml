@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ubuntu Icarus
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      - name: Install Python packages
+        run: pip install -r requirements.txt
+
+      - name: Toolchain check
+        run: make toolcheck
+
+      - name: Lint
+        run: make lint
+
+      - name: Formal
+        run: make formal
+
+      - name: Regression
+        run: |
+          if [ -f rtl/uart_tx.sv ]; then make test; else echo "No RTL yet, skipping"; fi
+
+      - name: Fail on test failures
+        run: |
+          if [ -f tb/results.xml ] && grep -q "<failure" tb/results.xml; then
+            echo "Test failures found"; exit 1
+          fi
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: |
+            tb/results.xml
+            tb/*.fst
+            formal/*/logfile.txt
+          if-no-files-found: ignore

@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+sim_build/
+results.xml
+*.vcd
+*.fst
+toolcheck/counter/
+formal/*/
+!formal/*.sby
+
+# Vivado
+fpga/.Xil/
+fpga/*.jou
+fpga/*.log
+fpga/build/
